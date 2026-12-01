@@ -9,7 +9,8 @@ var ITEMS = {
 };
 var GAP_MIN = 6;
 var REPEAT_MIN = 8;
-var FIXED = { c3a: 1, c3c: 1, c3d: 1, c4c: 1, c4d: 1, c4e: 1, c5d: 1 };
+var FIXED = { c3a: 1, c3c: 1, c3d: 1, c4c: 1, c4d: 1, c4e: 1, c5d: 1, c6a: 1 };
+var CANT = { c1d: 1, c2c: 1, c4e: 1 };
 var YESNO = { c4c: 1, c4d: 1 };
 var FREQ3 = { c3a: 1, c3c: 1, c3d: 1 };
 var SHEET = 'Responses';
@@ -112,28 +113,26 @@ function doPost(e) {
     if (!sh) { setup(); sh = ss.getSheetByName(SHEET); }
     var h = headers_();
 
-    var subCol = h.indexOf('Submission ID') + 1, devCol = h.indexOf('Device token') + 1;
+    if (!clean_(d.subId) || !clean_(d.device)) return json_({ ok: false, error: 'Missing submission ID.' });
+    var col = function (name) { return h.indexOf(name) - h.indexOf('Presentation'); };
+    var presC = h.indexOf('Presentation') + 1, devCol = h.indexOf('Device token') + 1;
     var last = sh.getLastRow();
-    var nowMs = Date.now(), prevMs = 0, pres = 1, ps = [], tots = [], atts = [], fls = [];
-    var presC = h.indexOf('Presentation') + 1;
+    var nowMs = Date.now(), prevMs = 0, pres = 1, block = [], repeatRow = 0, epochMs = nowMs;
     if (last > 1) {
-      var subs = sh.getRange(2, subCol, last - 1, 1).getValues();
-      for (var i = 0; i < subs.length; i++) if (String(subs[i][0]) === clean_(d.subId)) return json_({ ok: true, repeat: true });
-      var devs = sh.getRange(2, devCol, last - 1, 1).getValues();
-      var eps = sh.getRange(2, h.indexOf('Submitted (epoch ms)') + 1, last - 1, 1).getValues();
-      ps = sh.getRange(2, presC, last - 1, 1).getValues();
-      tots = sh.getRange(2, h.indexOf('Total (100)') + 1, last - 1, 1).getValues();
-      atts = sh.getRange(2, h.indexOf('Attention check') + 1, last - 1, 1).getValues();
-      fls = sh.getRange(2, h.indexOf('Straight-line flag') + 1, last - 1, 1).getValues();
+      block = sh.getRange(2, presC, last - 1, h.length - presC + 1).getValues();
+      var cS = col('Submission ID'), cD = col('Device token'), cE = col('Submitted (epoch ms)');
+      for (var i = 0; i < block.length; i++) if (String(block[i][cS]) === clean_(d.subId)) repeatRow = i + 2;
       var maxP = 0, lastP = 0, lastEp = 0, seen = 0, k, ek, pk;
-      for (k = 0; k < eps.length; k++) {
-        ek = Number(eps[k][0]) || 0; pk = Number(ps[k][0]) || 0;
+      for (k = 0; k < block.length; k++) {
+        if (k + 2 === repeatRow) continue;
+        ek = Number(block[k][cE]) || 0; pk = Number(block[k][0]) || 0;
         if (pk > maxP) maxP = pk;
         if (pk && ek >= lastEp) { lastEp = ek; lastP = pk; }
       }
-      for (k = 0; k < devs.length; k++) {
-        ek = Number(eps[k][0]) || 0; pk = Number(ps[k][0]) || 0;
-        if (String(devs[k][0]) === clean_(d.device)) {
+      for (k = 0; k < block.length; k++) {
+        if (k + 2 === repeatRow) continue;
+        ek = Number(block[k][cE]) || 0; pk = Number(block[k][0]) || 0;
+        if (String(block[k][cD]) === clean_(d.device)) {
           if (ek > prevMs) prevMs = ek;
           if (lastP && pk === lastP && ek > seen) seen = ek;
         }
@@ -141,8 +140,12 @@ function doPost(e) {
       var day = function (ms) { return Utilities.formatDate(new Date(ms), Session.getScriptTimeZone(), 'yyyy-MM-dd'); };
       var newDay = lastEp > 0 && day(lastEp) !== day(nowMs);
       pres = (!lastP || newDay || nowMs - lastEp > GAP_MIN * 60000 || (seen && nowMs - seen >= REPEAT_MIN * 60000)) ? maxP + 1 : lastP;
+      if (repeatRow) {
+        pres = Number(block[repeatRow - 2][0]) || pres;
+        epochMs = Number(block[repeatRow - 2][cE]) || nowMs;
+      }
     }
-    var r = last + 1, presL = colLetter_(presC), devL = colLetter_(devCol), totL = colLetter_(h.indexOf('Total (100)') + 1);
+    var r = repeatRow || last + 1, presL = colLetter_(presC), devL = colLetter_(devCol), totL = colLetter_(h.indexOf('Total (100)') + 1);
     var epL = colLetter_(h.indexOf('Submitted (epoch ms)') + 1), flL = colLetter_(h.indexOf('Straight-line flag') + 1);
     var dpL = colLetter_(h.indexOf('Duplicate flag') + 1), atL = colLetter_(h.indexOf('Attention check') + 1);
     var dup = '=IF(' + presL + r + '="","",IF(COUNTIFS(' + presL + ':' + presL + ',' + presL + r + ',' + devL + ':' + devL + ',' + devL + r + ',' + epL + ':' + epL + ',"<"&' + epL + r + ')>0,"YES",""))';
@@ -154,25 +157,27 @@ function doPost(e) {
     var items = allItems_(), vals = [], crit = {}, total = 0;
     for (var j = 0; j < items.length; j++) {
       var v = Number(d.ratings && d.ratings[items[j]]);
+      if (v === 0 && CANT[items[j]]) { vals.push('N/A'); continue; }
       if (!(v >= 1 && v <= 5 && v === Math.round(v))) return json_({ ok: false, error: 'Missing or invalid rating.' });
       if (YESNO[items[j]] && v !== 1 && v !== 5) return json_({ ok: false, error: 'Invalid yes/no answer.' });
       if (FREQ3[items[j]] && v !== 1 && v !== 3 && v !== 5) return json_({ ok: false, error: 'Invalid how-often answer.' });
       vals.push(v);
     }
     Object.keys(ITEMS).forEach(function (c) {
-      var s = 0; ITEMS[c].forEach(function (key) { s += Number(d.ratings[key]) - 1; });
-      var raw = WEIGHTS[c] * (s / ITEMS[c].length) / 4;
+      var s = 0, m = 0;
+      ITEMS[c].forEach(function (key) { var x = Number(d.ratings[key]); if (x > 0) { s += x - 1; m++; } });
+      var raw = m ? WEIGHTS[c] * (s / m) / 4 : 0;
       total += raw;
       crit[c] = Math.round(raw * 100) / 100;
     });
     total = Math.round(total * 10) / 10;
 
-    var rv = items.filter(function (k) { return !FIXED[k]; }).map(function (k) { return Number(d.ratings[k]); });
+    var rv = items.filter(function (k) { return !FIXED[k] && Number(d.ratings[k]) > 0; }).map(function (k) { return Number(d.ratings[k]); });
     var mean = rv.reduce(function (a, b) { return a + b; }, 0) / rv.length;
     var sd = Math.sqrt(rv.reduce(function (a, b) { return a + (b - mean) * (b - mean); }, 0) / rv.length);
     var distinct = Object.keys(rv.reduce(function (o, x) { o[x] = 1; return o; }, {})).length;
     var flat = distinct === 1 ? 'YES' : '';
-    var fast = Number(d.durationSec) < 60 ? 'YES' : '';
+    var fast = !(Number(d.durationSec) >= 60) ? 'YES' : '';
     var c = d.comments || {};
     var order = d.order ? Object.keys(d.order).map(function (k) { return k + ':' + d.order[k]; }).join(' | ') : '';
 
@@ -192,12 +197,26 @@ function doPost(e) {
                clean_(fp.id), clean_(fp.model), clean_(fp.ua),
                clean_(fp.screen ? fp.screen + ' @' + fp.dpr + 'x' : ''), clean_([fp.glVendor, fp.glRenderer].filter(Boolean).join(' / ')),
                clean_(JSON.stringify(fp)),
-               hm(d.firstAt), hm(d.lastAt), prevMs ? Math.round((nowMs - prevMs) / 6000) / 10 : '', nowMs, offset]);
-    sh.appendRow(row);
-    var okMe = attnRes !== 'FAIL' && !flat;
+               hm(d.firstAt), hm(d.lastAt), prevMs ? Math.round((nowMs - prevMs) / 6000) / 10 : '', epochMs, offset]);
+    sh.getRange(r, 1, 1, row.length).setValues([row]);
+    SpreadsheetApp.flush();
+    var cD2 = col('Device token'), cE2 = col('Submitted (epoch ms)'), cT = col('Total (100)'), cA = col('Attention check'), cF = col('Straight-line flag');
+    var first = {}, rowsIn = [];
+    for (var q = 0; q < block.length; q++) {
+      if (q + 2 === repeatRow || Number(block[q][0]) !== pres) continue;
+      var dv = String(block[q][cD2]), ep = Number(block[q][cE2]) || 0;
+      if (!(dv in first) || ep < first[dv]) first[dv] = ep;
+      rowsIn.push(q);
+    }
+    var meDev = clean_(d.device);
+    var okMe = attnRes !== 'FAIL' && !flat && !(meDev in first && first[meDev] < epochMs);
     var sumT = okMe ? total : 0, n = okMe ? 1 : 0;
-    for (var q = 0; q < ps.length; q++) if (Number(ps[q][0]) === pres && atts[q][0] !== 'FAIL' && fls[q][0] !== 'YES' && tots[q][0] !== '') { sumT += Number(tots[q][0]); n++; }
-    return json_({ ok: true, total: total, presentation: pres, classN: n, classAvg: n ? Math.round(sumT / n * 10) / 10 : null });
+    rowsIn.forEach(function (q) {
+      var b = block[q], dv = String(b[cD2]), ep = Number(b[cE2]) || 0;
+      if (b[cA] === 'FAIL' || b[cF] === 'YES' || b[cT] === '' || ep > first[dv] || (dv === meDev && epochMs < ep)) return;
+      sumT += Number(b[cT]); n++;
+    });
+    return json_({ ok: true, repeat: !!repeatRow, total: total, presentation: pres, classN: n, classAvg: n ? Math.round(sumT / n * 10) / 10 : null });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
   } finally {
