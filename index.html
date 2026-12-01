@@ -55,23 +55,19 @@
   .bar .t { flex: 1; min-width: 0; }
   .bar .t b { display: block; font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dots { display: flex; gap: 6px; margin-top: 6px; }
-  .dots button { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.75); background: transparent;
-    color: #fff; font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1; }
+  .dots button { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.75); background: transparent;
+    color: #fff; font-family: inherit; font-size: 19px; font-weight: 700; line-height: 1; }
   .dots button.on { background: #fff; border-color: #fff; color: var(--navy); }
-  .bar .score { text-align: right; flex: none; }
-  .bar .score b { font-size: 28px; }
-  .bar .score span { display: block; font-size: 16px; opacity: .9; }
   .prog { height: 5px; background: rgba(255,255,255,.2); margin: 0 -12px; }
   .prog i { display: block; height: 100%; width: 0; background: #7fb3ff; transition: width .2s; }
 
-  .crit { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 14px 10px; margin: 18px 0; scroll-margin-top: 110px; }
+  .crit { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 14px 10px; margin: 18px 0; scroll-margin-top: 130px; }
   .crit.c1 { background: var(--t1); } .crit.c2 { background: var(--t2); } .crit.c3 { background: var(--t3); }
   .crit.c4 { background: var(--t4); } .crit.c5 { background: var(--t5); } .crit.c6 { background: var(--t6); }
   .crit.tint { border-color: transparent; }
   .crit h3 { font-size: 28px; margin: 0 0 2px; line-height: 1.2; }
   .crit .w { font-size: 19px; color: var(--muted); margin-bottom: 10px; }
-  .crit .cs { display: block; font-size: 20px; font-weight: 700; color: var(--accent); }
-  .item { padding: 12px 0 10px; border-top: 1px solid var(--sep); scroll-margin-top: 110px; }
+  .item { padding: 12px 0 10px; border-top: 1px solid var(--sep); scroll-margin-top: 130px; }
   .item .q { font-size: 26px; font-weight: 600; line-height: 1.3; margin-bottom: 8px; }
   .item.missing { border-left: 5px solid var(--warn); padding-left: 10px; }
   .item.missing .q { color: var(--warn); }
@@ -95,6 +91,9 @@
   .list { display: grid; gap: 5px; }
   .list button { text-align: left; border-radius: 12px; padding: 8px 14px; font-size: 22px; min-height: 52px; }
   .list button.on { font-weight: 400; }
+  .na { display: block; width: 100%; margin-top: 8px; border: 2px dashed var(--edge); border-radius: 12px; background: var(--btn);
+    color: var(--text); font: inherit; font-size: 21px; min-height: 52px; padding: 8px 14px; text-align: left; }
+  .na.on { background: var(--sel); border: 2px solid var(--sel); color: #fff; }
   .yesno { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .yesno button { border-radius: 12px; font-size: 25px; font-weight: 700; min-height: 64px; }
   .addc { background: none; border: none; color: var(--accent); font: inherit; font-size: 21px; padding: 10px 0; }
@@ -129,7 +128,6 @@
   <div class="bar">
     <div class="inner">
       <div class="t"><b>Peer evaluation</b><div class="dots" id="dots" role="group" aria-label="Sections"></div></div>
-      <div class="score"><b id="total">&ndash;</b><span>of 100</span></div>
     </div>
     <div class="prog"><i id="progbar"></i></div>
   </div>
@@ -155,6 +153,17 @@
   </div>
 </section>
 
+<div class="modal hidden" id="m-resume" role="dialog" aria-modal="true" aria-labelledby="h-resume">
+  <div class="sheet">
+    <h3 id="h-resume">Unfinished evaluation</h3>
+    <p id="resumemsg"></p>
+    <div class="row2">
+      <button class="btn2" id="resumenew" type="button">Start a new one</button>
+      <button class="btn2 pri" id="resumego" type="button">Continue it</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal hidden" id="m-flat" role="dialog" aria-modal="true" aria-labelledby="h-flat">
   <div class="sheet">
     <h3 id="h-flat">Same answer throughout</h3>
@@ -172,44 +181,44 @@
 <script>
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxAWVroYfVEm0C3ESjLahaiW6oNMDF9mqqL40JlNszsw5vRTlURuoVqiOjFPqE6av6F/exec";
 const COURSE = "MSA 641";
-const LAYOUT_VERSION = 6;
+const LAYOUT_VERSION = 7;
 const DRAFT = "msa641_draft";
 
 const CRITERIA = [
   { id: "c1", title: "Preparation & group organization", tag: "Team flow", w: 20, items: [
     ["c1a", "Content follows a logical, cohesive sequence"],
     ["c1b", "The team presents a clear, joint outline or agenda"],
-    ["c1c", "Speaker transitions are smooth and seamless"],
-    ["c1d", "The team shows evidence of shared preparation and planning"],
+    ["c1c", "Speaker transitions are smooth"],
+    ["c1d", "The team appears to have prepared together"],
     ["c1e", "The team delivers one unified strategy, not disconnected parts"] ] },
   { id: "c2", title: "Quality of content & supply chain synthesis", tag: "Shared mastery", w: 20, items: [
-    ["c2a", "The team shows deep collective knowledge of supply chain concepts"],
-    ["c2b", "The team applies critical decision-making concepts accurately"],
-    ["c2c", "The team integrates graduate-level research throughout"],
+    ["c2a", "The team shows knowledge of supply chain concepts"],
+    ["c2b", "The team applies decision-making concepts accurately"],
+    ["c2c", "The team draws on graduate-level research"],
     ["c2d", "Both presenters show consistent command of the material"],
-    ["c2e", "The team presents a unified thesis with no contradictions or gaps"] ] },
+    ["c2e", "The team’s argument holds together without contradictions"] ] },
   { id: "c3", title: "Technique of presentation", tag: "Coordinated delivery", w: 20, items: [
     ["c3a", "The presenters make professional eye contact with the audience"],
-    ["c3b", "The presenters speak with an energetic, forceful voice"],
+    ["c3b", "The presenters speak with energy"],
     ["c3c", "The presenters deliver extemporaneously, without reading slides or notes"],
     ["c3d", "The presenters stay attentive and respectful toward each other"],
-    ["c3e", "The team shows a positive, coordinated presence"] ] },
+    ["c3e", "The team works as a coordinated unit"] ] },
   { id: "c4", title: "PowerPoint visual aids & requirements", tag: "Cohesive design", w: 10, items: [
-    ["c4a", "Slides are legible, professional and consistent in design"],
+    ["c4a", "Slides are easy to read"],
     ["c4b", "Slides illustrate the key concepts clearly"],
     ["c4c", "Slides include all required sections: intro, overview, issue brief and conclusions"],
-    ["c4d", "The deck includes an APA-style reference slide"],
+    ["c4d", "The deck includes a reference slide in APA (American Psychological Association) style"],
     ["c4e", "Images have attributions beneath them"] ] },
-  { id: "c5", title: "Shared defense", tag: "Team Q&A", w: 10, items: [
-    ["c5a", "The team handles Q&A and defends its work effectively"],
+  { id: "c5", title: "Shared defense", tag: "Team questions and answers", w: 10, items: [
+    ["c5a", "The team answers audience questions effectively"],
     ["c5b", "The presenters’ answers are cohesive and build on each other"],
     ["c5c", "Both presenters show shared ownership of the topic"],
     ["c5d", "Both presenters share the floor equitably"] ] },
   { id: "c6", title: "Overall group instructional effectiveness", tag: "Unified impact", w: 20, items: [
     ["c6a", "I clearly learned from this presentation"],
-    ["c6b", "The delivery is engaging and cooperative"],
-    ["c6c", "The message is powerful, unified and impactful"],
-    ["c6d", "The team stays highly professional from start to finish"] ] }
+    ["c6b", "The delivery is engaging"],
+    ["c6c", "The team’s main message comes across clearly"],
+    ["c6d", "The team stays professional from start to finish"] ] }
 ];
 const ALL_ITEMS = CRITERIA.flatMap(c => c.items.map(i => i[0]));
 
@@ -221,7 +230,6 @@ const FREQ3 = [[5, "Usually"], [3, "Sometimes"], [1, "Rarely"]];
 const BALANCE = ["One person did all the talking", "Mostly one person", "Somewhat uneven", "Nearly even", "Evenly shared"];
 const STYLES = {
   num:     { hint: "1 = very poor, 5 = excellent" },
-  rev:     { hint: "5 = excellent, 1 = very poor" },
   grade:   { hint: "Letter grade, F to A" },
   stars:   { hint: "Tap the stars: 5 stars = excellent" },
   bars:    { hint: "Tap a bar: the taller, the better" },
@@ -233,14 +241,16 @@ const STYLES = {
   freq:    { hint: "How often?" },
   balance: { hint: "How evenly do they share the floor?" }
 };
-const ROTATE = ["num", "rev", "grade", "stars", "bars", "agree", "words"];
-const FAMILY = { num: "n", rev: "n", yesall: "yesno" };
+const ROTATE = ["num", "grade", "stars", "bars", "agree", "words"];
+const FAMILY = { yesall: "yesno" };
 const fam = t => FAMILY[t] || t;
 const FIXED = { c3a: "freq", c3c: "freq", c3d: "freq", c4c: "yesall", c4d: "yesno", c4e: "cover", c5d: "balance", c6a: "agree" };
 const NO_AGREE = ["c2a", "c2c", "c6c", "c6d"];
 const ROT_ITEMS = ALL_ITEMS.filter(k => !FIXED[k]);
+const CANT = ["c1d", "c2c", "c4e"];
+const has = k => ratings[k] != null;
 
-let sending = false, sentSub = null, firstAt = null, lastAt = null, ratings = {}, comments = {}, startedAt = null, orderLog = {}, flatReason = "", attnVal = null, layout = null;
+let sending = false, sentSub = null, resumeDraft = null, firstAt = null, lastAt = null, ratings = {}, comments = {}, startedAt = null, orderLog = {}, flatReason = "", attnVal = null, layout = null;
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -332,12 +342,13 @@ function layoutValid(L) {
 
 function openForm(fresh) {
   const draft = fresh ? null : store.get(DRAFT);
-  const recent = draft && Date.now() - (draft.lastAt || draft.startedAt || 0) < 30 * 60 * 1000;
+  const age = draft ? Date.now() - (draft.savedAt || draft.lastAt || draft.startedAt || 0) : Infinity;
+  const recent = draft && age < (draft.sentSub ? 24 * 60 : 30) * 60 * 1000;
   const ok = recent && layoutValid(draft.layout);
   ratings = {}; attnVal = null; sending = false;
   if (ok) {
     Object.keys(draft.ratings || {}).forEach(k => { const v = Number(draft.ratings[k]);
-      if (ALL_ITEMS.includes(k) && v >= 1 && v <= 5) ratings[k] = v; });
+      if (ALL_ITEMS.includes(k) && ((v >= 1 && v <= 5) || (v === 0 && CANT.includes(k)))) ratings[k] = v; });
     attnVal = draft.attnVal || null;
   }
   comments = (ok && draft.comments) || {};
@@ -349,9 +360,18 @@ function openForm(fresh) {
   $("err").textContent = "";
   renderForm();
   show("s-form");
-  if (sentSub) { const sub = sentSub; serverLookup(sub).then(j => { if (j.found && sentSub === sub) openForm(true); }).catch(() => {}); }
+  if (sentSub) {
+    const sub = sentSub;
+    serverLookup(sub).then(j => { if (j.found && sentSub === sub && !sending) { store.del(DRAFT); finish(scores().total, null, new Date()); } }).catch(() => {});
+  } else if (ok && (Object.keys(ratings).length || attnVal)) {
+    $("resumemsg").textContent = "You started an evaluation at " + new Date(draft.startedAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) +
+      " and answered " + Object.keys(ratings).length + " of " + ALL_ITEMS.length + " questions. Continue it only if it is for the same presentation.";
+    openModal("m-resume", "resumego");
+  }
   saveDraft();
 }
+$("resumego").onclick = () => closeModal();
+$("resumenew").onclick = () => { closeModal(); openForm(true); };
 
 function noSameFixedNeighbours(keys) {
   for (let i = 1; i < keys.length; i++) if (FIXED[keys[i]] && FIXED[keys[i - 1]] && fam(FIXED[keys[i]]) === fam(FIXED[keys[i - 1]])) return false;
@@ -382,19 +402,19 @@ function makeLayout() {
 }
 
 function labelFor(type, v) {
-  return { num: "“" + v + "”", rev: "“" + v + "”", grade: "the letter “" + GRADES[v - 1] + "”",
+  return { num: "“" + v + "”", grade: "the letter “" + GRADES[v - 1] + "”",
     stars: v + (v === 1 ? " star" : " stars"), bars: "bar number " + v + " from the left",
     agree: "“" + AGREE[v - 1] + "”", words: "“" + LABELS[v - 1] + "”" }[type];
 }
 
-function buildWidget(type, qid, current, onPick) {
+function buildWidget(type, qid, current, onPick, na) {
   const wrap = document.createElement("div");
   const hint = document.createElement("div"); hint.className = "hint"; hint.textContent = STYLES[type].hint;
   const box = document.createElement("div"); box.setAttribute("role", "radiogroup"); box.setAttribute("aria-labelledby", qid);
   const cap = document.createElement("div"); cap.className = "cap";
   wrap.append(hint, box, cap);
   const btns = [];
-  const coded = ["num", "rev", "grade", "stars", "bars"].includes(type);
+  const coded = ["num", "grade", "stars", "bars"].includes(type);
   const add = (v, html) => {
     const b = document.createElement("button"); b.type = "button";
     b.setAttribute("role", "radio"); b.setAttribute("aria-checked", "false");
@@ -404,26 +424,39 @@ function buildWidget(type, qid, current, onPick) {
   };
   const up = [1, 2, 3, 4, 5], down = [5, 4, 3, 2, 1];
   if (type === "num") { box.className = "scale"; up.forEach(v => add(v, `<b>${v}</b>`)); }
-  if (type === "rev") { box.className = "scale"; down.forEach(v => add(v, `<b>${v}</b>`)); }
   if (type === "grade") { box.className = "scale grade"; up.forEach(v => add(v, `<b>${GRADES[v - 1]}</b>`)); }
   if (type === "stars") { box.className = "stars"; up.forEach(v => add(v, "★")); }
   if (type === "bars") { box.className = "bars"; up.forEach(v => add(v, `<i style="height:${14 + v * 13}px"></i>`)); }
   if (type === "agree") { box.className = "list"; down.forEach(v => add(v, AGREE[v - 1])); }
   if (type === "words") { box.className = "list"; down.forEach(v => add(v, LABELS[v - 1])); }
   if (type === "yesno" || type === "yesall") { box.className = "yesno"; add(5, "Yes"); add(1, "No"); }
-  if (type === "cover") { box.className = "list"; down.forEach(v => add(v, COVER[v - 1])); add(5, "No images used"); }
+  if (type === "cover") { box.className = "list"; down.forEach(v => add(v, COVER[v - 1])); add(5, "No images used"); if (na) add(0, "Can’t tell from my seat"); }
   if (type === "freq") { box.className = "list"; FREQ3.forEach(([v, t]) => add(v, t)); }
   if (type === "balance") { box.className = "list"; down.forEach(v => add(v, BALANCE[v - 1])); }
+  if (na && type !== "cover") {
+    const b = document.createElement("button"); b.type = "button"; b.className = "na";
+    b.setAttribute("role", "radio"); b.setAttribute("aria-checked", "false");
+    b.textContent = "Can’t judge"; b.dataset.v = 0; b.onclick = () => { paint(0); onPick(0); };
+    box.after(b); btns.push(b);
+  }
   const fills = type === "stars" || type === "bars";
   let picked = null;
   function paint(v, el) {
     btns.forEach((b, i) => {
       const bv = +b.dataset.v;
-      const on = fills ? bv <= v : (el ? b === el : bv === v && (type !== "cover" || i === btns.findIndex(x => +x.dataset.v === v)));
-      b.classList.toggle("on", on); b.setAttribute("aria-checked", (fills ? bv === v : on) ? "true" : "false");
+      const on = fills && bv > 0 ? bv <= v : (el ? b === el : bv === v && (type !== "cover" || i === btns.findIndex(x => +x.dataset.v === v)));
+      b.classList.toggle("on", on); b.setAttribute("aria-checked", (fills && bv > 0 ? bv === v : on) ? "true" : "false");
     });
+    const sel = btns.find(b => b.getAttribute("aria-checked") === "true");
+    btns.forEach(b => b.tabIndex = b === (sel || btns[0]) ? 0 : -1);
     cap.textContent = coded && v ? v + "/5 · " + LABELS[v - 1] : "";
   }
+  btns.forEach(b => b.tabIndex = b === btns[0] ? 0 : -1);
+  wrap.addEventListener("keydown", e => {
+    const i = btns.indexOf(document.activeElement); if (i < 0) return;
+    const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return;
+    e.preventDefault(); const nb = btns[(i + d + btns.length) % btns.length]; nb.focus(); nb.click();
+  });
   if (type === "cover") {
     btns.forEach(b => b.onclick = () => { const v = +b.dataset.v; paint(v, b); onPick(v, b.textContent); });
     if (current) {
@@ -439,7 +472,7 @@ function renderForm() {
   const textOf = {}; CRITERIA.forEach(c => c.items.forEach(([k, t]) => textOf[k] = t));
   CRITERIA.forEach((c, ci) => {
     const card = document.createElement("div"); card.className = "crit tint " + c.id; card.id = "card-" + c.id;
-    card.innerHTML = `<h3>${ci + 1}. ${esc(c.title)}</h3><div class="w">${esc(c.tag)} · ${c.w} points</div><span class="cs" id="cs-${c.id}"></span>`;
+    card.innerHTML = `<h3>${ci + 1}. ${esc(c.title)}</h3><div class="w">${esc(c.tag)} · ${c.w} points</div>`;
     const keys = layout.order[c.id].slice(); orderLog[c.id] = keys.join(",");
     if (layout.attn.crit === c.id) keys.splice(Math.min(layout.attn.pos, keys.length), 0, "attn");
     keys.forEach(key => {
@@ -447,18 +480,18 @@ function renderForm() {
       const isAttn = key === "attn";
       const type = isAttn ? layout.attn.type : layout.types[key];
       const q = document.createElement("div"); q.className = "q"; q.id = "q-" + key;
-      q.textContent = isAttn ? "For this item, please choose " + labelFor(type, layout.attn.target) + "." : textOf[key];
+      q.textContent = isAttn ? "Attention check: please choose " + labelFor(type, layout.attn.target) + "." : textOf[key];
       it.appendChild(q);
-      const cur = isAttn ? (attnVal ? { v: attnVal } : null) : (ratings[key] ? { v: ratings[key], label: (comments._cover || {})[key] } : null);
+      const cur = isAttn ? (attnVal ? { v: attnVal } : null) : (has(key) ? { v: ratings[key], label: (comments._cover || {})[key] } : null);
       it.appendChild(buildWidget(type, "q-" + key, cur, (v, label) => {
-        const wasNew = isAttn ? !attnVal : !ratings[key];
+        const wasNew = isAttn ? !attnVal : !has(key);
         if (isAttn) attnVal = v; else ratings[key] = v;
         if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
         if (label) comments._cover = Object.assign({}, comments._cover, { [key]: label });
         lastAt = Date.now(); if (!firstAt) firstAt = lastAt;
         it.classList.remove("missing"); saveDraft(); update();
         if (wasNew) setTimeout(() => goNext(it), 600);
-      }));
+      }, !isAttn && CANT.includes(key)));
       card.appendChild(it);
     });
     const add = document.createElement("button"); add.type = "button"; add.className = "addc";
@@ -479,12 +512,12 @@ function renderForm() {
 function motion() { try { return matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"; } catch (e) { return "smooth"; } }
 function goNext(from) {
   const all = Array.from(document.querySelectorAll("#crits .item"));
-  const open = el => { const k = el.id.slice(3); return k === "attn" ? !attnVal : !ratings[k]; };
+  const open = el => { const k = el.id.slice(3); return k === "attn" ? !attnVal : !has(k); };
   const nx = all.slice(all.indexOf(from) + 1).find(open);
   if (nx) {
     if (nx.closest(".crit") !== from.closest(".crit")) return;
     const r = nx.getBoundingClientRect();
-    if (r.top > 110 && r.bottom < innerHeight - 16) return;
+    if (r.top > 130 && r.bottom < innerHeight - 16) return;
     nx.scrollIntoView({ behavior: motion(), block: "center" });
   } else if (!all.some(open)) $("submit").scrollIntoView({ behavior: motion(), block: "center" });
 }
@@ -493,7 +526,7 @@ function scores() {
   const per = {}; let total = 0, complete = true;
   CRITERIA.forEach(c => {
     const vals = c.items.map(i => ratings[i[0]]).filter(Boolean);
-    if (vals.length < c.items.length) complete = false;
+    if (!c.items.every(i => has(i[0]))) complete = false;
     const s = vals.length ? c.w * (vals.reduce((a, b) => a + (b - 1), 0) / vals.length) / 4 : null;
     per[c.id] = s; if (s != null) total += s;
   });
@@ -501,7 +534,7 @@ function scores() {
 }
 
 function update() {
-  const n = ALL_ITEMS.filter(k => ratings[k]).length + (attnVal ? 1 : 0), N = ALL_ITEMS.length + 1;
+  const n = ALL_ITEMS.filter(has).length + (attnVal ? 1 : 0), N = ALL_ITEMS.length + 1;
   const dots = $("dots");
   if (dots.children.length !== CRITERIA.length) {
     dots.innerHTML = "";
@@ -509,40 +542,35 @@ function update() {
       b.onclick = () => $("card-" + c.id).scrollIntoView({ behavior: motion(), block: "start" }); dots.appendChild(b); });
   }
   CRITERIA.forEach((c, i) => {
-    const fin = c.items.every(it => ratings[it[0]]) && (layout.attn.crit !== c.id || attnVal);
+    const fin = c.items.every(it => has(it[0])) && (layout.attn.crit !== c.id || attnVal);
     const b = dots.children[i]; b.classList.toggle("on", !!fin);
     b.setAttribute("aria-label", "Section " + (i + 1) + (fin ? ", finished" : ", not finished"));
   });
   $("progbar").style.width = (100 * n / N) + "%";
-  const s = scores();
-  $("total").textContent = s.complete ? s.total.toFixed(1) : "–";
-  CRITERIA.forEach(c => { const v = s.per[c.id];
-    const done = c.items.every(i => ratings[i[0]]);
-    $("cs-" + c.id).textContent = done ? v.toFixed(1) + " / " + c.w : ""; });
 }
 
-function saveDraft() { store.set(DRAFT, { ratings, comments, startedAt, firstAt, lastAt, attnVal, layout, sentSub }); }
+function saveDraft() { store.set(DRAFT, { ratings, comments, startedAt, firstAt, lastAt, attnVal, layout, sentSub, savedAt: Date.now() }); }
 
 function stats() {
-  const v = ROT_ITEMS.map(k => ratings[k]);
+  const v = ROT_ITEMS.map(k => ratings[k]).filter(Boolean);
   const mean = v.reduce((a, b) => a + b, 0) / v.length;
   const sd = Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / v.length);
   const distinct = new Set(v).size;
   const flatCrit = CRITERIA.filter(c => {
-    const r = c.items.map(i => i[0]).filter(k => !FIXED[k]);
+    const r = c.items.map(i => i[0]).filter(k => !FIXED[k] && ratings[k]);
     return r.length > 2 && new Set(r.map(k => ratings[k])).size === 1;
   }).length;
   return { sd: Math.round(sd * 1000) / 1000, distinct, flatCrit };
 }
 
-let lockY = 0;
-function openModal() { lockY = window.scrollY; document.body.style.top = -lockY + "px"; document.body.classList.add("lock");
-  $("m-flat").classList.remove("hidden"); setTimeout(() => $("flatwhy").focus(), 50); }
-function closeModal() { $("m-flat").classList.add("hidden"); document.body.classList.remove("lock"); document.body.style.top = "";
-  window.scrollTo(0, lockY); $("submit").focus(); }
+let lockY = 0, openM = null;
+function openModal(id, focusId) { openM = id; lockY = window.scrollY; document.body.style.top = -lockY + "px"; document.body.classList.add("lock");
+  $(id).classList.remove("hidden"); setTimeout(() => $(focusId).focus(), 50); }
+function closeModal() { if (!openM) return; $(openM).classList.add("hidden"); openM = null; document.body.classList.remove("lock"); document.body.style.top = "";
+  window.scrollTo(0, lockY); }
 
 $("submit").onclick = () => {
-  const missing = ALL_ITEMS.filter(k => !ratings[k]).concat(attnVal ? [] : ["attn"]);
+  const missing = ALL_ITEMS.filter(k => !has(k)).concat(attnVal ? [] : ["attn"]);
   if (missing.length) {
     missing.forEach(k => { const el = $("it-" + k); if (el) el.classList.add("missing"); });
     $("err").textContent = missing.length + (missing.length === 1 ? " question still needs" : " questions still need") + " an answer.";
@@ -552,8 +580,9 @@ $("submit").onclick = () => {
   const st = stats();
   if (st.distinct !== 1) flatReason = "";
   if (st.distinct === 1 && !flatReason) {
-    $("flatmsg").textContent = "You gave the same answer (" + ratings[ROT_ITEMS[0]] + " out of 5) on all " + ROT_ITEMS.length + " scale questions.";
-    $("flatwhy").value = ""; $("flatwhy").style.borderColor = ""; $("flaterr").textContent = ""; openModal();
+    const rated = ROT_ITEMS.filter(k => ratings[k]);
+    $("flatmsg").textContent = "You gave the same answer (" + ratings[rated[0]] + " out of 5) on all " + rated.length + " scale questions.";
+    $("flatwhy").value = ""; $("flatwhy").style.borderColor = ""; $("flaterr").textContent = ""; openModal("m-flat", "flatwhy");
     return;
   }
   send(st);
@@ -562,12 +591,23 @@ $("flatreview").onclick = () => { closeModal(); $("card-c1").scrollIntoView({ be
 $("flatok").onclick = () => {
   const r = $("flatwhy").value.trim();
   if (r.length < 15) { $("flatwhy").focus(); $("flatwhy").style.borderColor = "var(--warn)"; $("flaterr").textContent = "Please write at least 15 characters."; return; }
-  flatReason = r; closeModal(); send(stats());
+  flatReason = r; closeModal(); $("submit").focus(); send(stats());
 };
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("m-flat").classList.contains("hidden")) closeModal(); });
+document.addEventListener("keydown", e => {
+  if (!openM) return;
+  if (e.key === "Escape") { closeModal(); return; }
+  if (e.key !== "Tab") return;
+  const f = Array.from($(openM).querySelectorAll("button, textarea")); const i = f.indexOf(document.activeElement);
+  if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+  else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+});
 
+function timed(url, opt, ms) {
+  const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
+  return fetch(url, Object.assign({}, opt, { signal: c.signal })).finally(() => clearTimeout(t));
+}
 async function serverLookup(sub) {
-  const r = await fetch(SCRIPT_URL + "?device=" + encodeURIComponent(device) + (sub ? "&sub=" + encodeURIComponent(sub) : ""), { cache: "no-store" });
+  const r = await timed(SCRIPT_URL + "?device=" + encodeURIComponent(device) + (sub ? "&sub=" + encodeURIComponent(sub) : ""), { cache: "no-store" }, 15000);
   if (!r.ok) throw new Error("HTTP " + r.status);
   const j = await r.json();
   if (!j || !j.ok) throw new Error("bad reply");
@@ -597,7 +637,7 @@ async function send(st) {
   };
   sentSub = payload.subId; saveDraft();
   const post = async () => {
-    const r = await fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+    const r = await timed(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) }, 25000);
     if (!r.ok) throw new TypeError("HTTP " + r.status);
     return r.json();
   };
@@ -611,22 +651,24 @@ async function send(st) {
       ok = true; if (j.classN > 0) avg = j;
     } catch (e) {
       if (!(e instanceof TypeError)) throw e;
-      await fetch(SCRIPT_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+      await timed(SCRIPT_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) }, 25000);
       const j = await serverLookup(payload.subId);
       ok = j.found === true;
       if (!ok) throw new Error("not confirmed");
     }
-    if (ok) {
-      store.del(DRAFT);
-      const ck = "msa641_count_" + now.toDateString(), n = (Number(store.get(ck)) || 0) + 1; store.set(ck, n);
-      $("dscore").textContent = s.total.toFixed(1) + " / 100";
-      $("davg").textContent = avg && avg.classN >= 3 ? "Class average for this presentation: " + Number(avg.classAvg).toFixed(1) + " / 100 (" + avg.classN + " ratings)" : "";
-      $("dwhen").textContent = fmtNow(now) + " · Evaluation " + n + " from this phone today";
-      show("s-done"); $("h-done").focus();
-    }
+    if (ok) { store.del(DRAFT); finish(s.total, avg, now); }
   } catch (e) {
     $("err").textContent = failMsg;
   } finally { sending = false; $("s-form").classList.remove("busy"); btn.disabled = false; btn.textContent = "Submit evaluation"; }
+}
+
+function finish(total, avg, now) {
+  closeModal(); sentSub = null;
+  const ck = "msa641_count_" + now.toDateString(), n = (Number(store.get(ck)) || 0) + 1; store.set(ck, n);
+  $("dscore").textContent = total.toFixed(1) + " / 100";
+  $("davg").textContent = avg && avg.classN >= 3 ? "Class average for this presentation: " + Number(avg.classAvg).toFixed(1) + " / 100 (" + avg.classN + " ratings)" : "";
+  $("dwhen").textContent = fmtNow(now) + " · Evaluation " + n + " from this phone today";
+  show("s-done"); $("h-done").focus();
 }
 
 ["G1", "G2", "G3", "G4"].forEach(g => { store.del("msa641_draft_" + g); store.del("msa641_done_" + g); });
